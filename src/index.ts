@@ -82,22 +82,20 @@ interface NudgeEvent {
 
 export default function (pi: ExtensionAPI) {
   let isTerminalFocused: (() => boolean) | undefined;
-  let encode: EncodeNotification | undefined;
+
+  const terminal = detectTerminal();
+  const encode = encoders[terminal] ?? encoders.default!;
 
   function nudge(title: string, body: string): void {
     if (isTerminalFocused?.()) return;
-    if (!encode) return;
     for (const sequence of encode(title, body)) {
       process.stdout.write(tmuxPassthrough(sequence));
     }
   }
 
-  // Detect terminal and focus tracking support on first session start
+  // Detect focus tracking support on session start
   pi.on("session_start", async (_event, ctx) => {
     if (!ctx.hasUI) return;
-
-    const terminal = detectTerminal();
-    encode = encoders[terminal] ?? encoders.default!;
 
     if (hasFocusTracking(ctx.ui)) {
       const ui = ctx.ui;
