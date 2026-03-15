@@ -1,8 +1,8 @@
 # pi-nudge
 
-Native terminal notifications for [pi](https://github.com/badlogic/pi-mono), with focus-aware suppression.
+Native terminal notifications for [pi](https://github.com/badlogic/pi-mono).
 
-When pi finishes a turn and you're not looking at the terminal, pi-nudge sends a native notification. When the terminal is focused, notifications are suppressed.
+When pi finishes a turn, pi-nudge sends a native terminal notification.
 
 ## Install
 
@@ -10,15 +10,19 @@ When pi finishes a turn and you're not looking at the terminal, pi-nudge sends a
 pi install pi-nudge
 ```
 
-## Requirements
-
-Focus-aware suppression requires a version of pi with terminal focus tracking support. Without it, notifications fire on every agent turn (with a one-time info message).
+## Notes
 
 Supported terminals for notifications:
-- **Ghostty**, **WezTerm**, **rxvt-unicode** (OSC 777)
-- **iTerm2** (OSC 9)
+- **Ghostty**, **iTerm2** (OSC 9)
 - **Kitty** (OSC 99)
+- **WezTerm**, **rxvt-unicode** (OSC 777)
 - **tmux** (passthrough wrapper)
+
+Ghostty appears to have its own focus awareness: in testing, it did not show a notification when the notification was sent from the currently focused tab. We couldn't find documentation for that behavior, so treat it as an observed detail rather than a documented guarantee.
+
+There is also optional support for `ctx.ui.isTerminalFocused()`, but that method came from a private pi fork we were testing against and is not required when using Ghostty.
+
+Without `isTerminalFocused()`, pi-nudge still sends notifications normally. On Ghostty, the terminal itself may already suppress notifications from the focused tab.
 
 ## Inter-extension API
 
@@ -28,13 +32,15 @@ Other extensions can trigger notifications via the shared event bus:
 pi.events.emit("nudge", { title: "Pi", body: "Needs your approval" });
 ```
 
-The `nudge` event always sends a notification regardless of focus state. The emitting extension should check focus itself if suppression is desired:
+If an emitting extension wants to suppress notifications based on terminal focus, it can check `ctx.ui.isTerminalFocused?.()` when that method is available:
 
 ```typescript
 if (!ctx.ui.isTerminalFocused?.()) {
   pi.events.emit("nudge", { title: "Pi", body: "Needs your approval" });
 }
 ```
+
+That method is not part of stock pi, and Ghostty users may not need it.
 
 ## License
 

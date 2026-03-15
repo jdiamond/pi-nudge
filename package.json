@@ -1,11 +1,11 @@
 {
   "name": "pi-nudge",
   "version": "1.0.0",
-  "description": "Native terminal notifications for pi, with focus-aware suppression.",
+  "description": "Native terminal notifications for pi.",
   "keywords": [
     "pi-package",
     "notifications",
-    "focus",
+    "terminal",
     "nudge"
   ],
   "author": "Jason Diamond <jason@diamond.name>",
