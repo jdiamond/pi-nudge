@@ -102,7 +102,7 @@ export default function (pi: ExtensionAPI) {
       isTerminalFocused = () => ui.isTerminalFocused();
     } else {
       ctx.ui.notify(
-        "[pi-nudge] Focus detection not available. Notifications will always fire. Upgrade pi for focus-aware suppression.",
+        "[pi-nudge] Terminal focus detection is unavailable in this pi build. Notifications will always be sent, but your terminal may suppress them if focused.",
         "info"
       );
     }

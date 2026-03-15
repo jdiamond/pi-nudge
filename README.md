@@ -32,7 +32,9 @@ Other extensions can trigger notifications via the shared event bus:
 pi.events.emit("nudge", { title: "Pi", body: "Needs your approval" });
 ```
 
-If an emitting extension wants to suppress notifications based on terminal focus, it can check `ctx.ui.isTerminalFocused?.()` when that method is available:
+If `ctx.ui.isTerminalFocused()` is available, `pi-nudge` will use it for these event-driven notifications too.
+
+An emitting extension can still check focus itself if it wants to avoid emitting the event in the first place:
 
 ```typescript
 if (!ctx.ui.isTerminalFocused?.()) {
