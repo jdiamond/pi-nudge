@@ -18,11 +18,30 @@ Supported terminals for notifications:
 - **WezTerm**, **rxvt-unicode** (OSC 777)
 - **tmux** (passthrough wrapper)
 
-Ghostty appears to have its own focus awareness: in testing, it did not show a notification when the notification was sent from the currently focused tab. We couldn't find documentation for that behavior, so treat it as an observed detail rather than a documented guarantee.
+### Focus Detection
 
-There is also optional support for `ctx.ui.isTerminalFocused()`, but that method came from a private pi fork we were testing against and is not required when using Ghostty.
+pi-nudge can use `ctx.ui.isTerminalFocused()` to suppress notifications when the terminal already has focus. This method is from an unpublished fork of pi and is not available in stock pi — using it is opt-in.
 
-Without `isTerminalFocused()`, pi-nudge still sends notifications normally. On Ghostty, the terminal itself may already suppress notifications from the focused tab.
+#### Why focus detection matters
+
+Testing on **Tahoe (macOS 26)** with Ghostty and the following test command:
+
+```bash
+sleep 2 && printf '\033]9;Test notification\007'
+```
+
+Results with different macOS notification alert styles:
+
+| Alert Style | Terminal Focused | Terminal Not Focused |
+|--------------|------------------|----------------------|
+| Temporary | Never seen | Visible ~5 sec, auto-dismisses |
+| Persistent | Visible 2-3 sec, no sound, auto-dismisses | Visible with sound, stays until terminal regains focus |
+
+macOS auto-dismisses notifications when the sending app has focus. However, even in Persistent mode, there's still a brief flash (2-3 seconds) before dismissal. That's distracting noise when you're already looking at the app that just finished.
+
+Focus detection lets pi-nudge skip sending notifications entirely when focused — no flash to ignore. It also enables use cases like changing the tab title to show a "waiting" indicator, providing a persistent reminder without the noise of persistent notifications.
+
+(TODO: retest on Sequoia)
 
 ## Inter-extension API
 
