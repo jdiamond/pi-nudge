@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Title bar indicator (`π ❗`) when unfocused and attention needed
+- Clears indicator when terminal regains focus (requires `terminal_focus` event from pi fork)
+
 ## [1.0.0] - 2026-03-15
 
 ### Added

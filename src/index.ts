@@ -5,6 +5,8 @@
  * terminal is not focused. Suppresses notifications when you're already
  * looking at the terminal.
  *
+ * Also sets a title bar indicator when unfocused, cleared on refocus.
+ *
  * Other extensions can trigger notifications via pi.events:
  *   pi.events.emit("nudge", { title: "Pi", body: "Needs approval" });
  *
@@ -15,6 +17,7 @@
  * - tmux passthrough wrapper
  */
 
+import { basename } from "node:path";
 import type { ExtensionAPI, ExtensionUIContext } from "@mariozechner/pi-coding-agent";
 
 // ---------------------------------------------------------------------------
@@ -70,6 +73,14 @@ function tmuxPassthrough(sequence: string): string {
 }
 
 // ---------------------------------------------------------------------------
+// Title bar indicator
+// ---------------------------------------------------------------------------
+
+// Symbol shown in title bar when unfocused and attention needed.
+// TODO: Make this configurable via settings.
+const ATTENTION_SYMBOL = "❗";
+
+// ---------------------------------------------------------------------------
 // Extension
 // ---------------------------------------------------------------------------
 
@@ -83,6 +94,10 @@ interface NudgeEvent {
 export default function (pi: ExtensionAPI) {
   let isTerminalFocused: (() => boolean) | undefined;
 
+  // Track cwd and session name for title reconstruction
+  let currentCWDBasename: string;
+  let currentSessionName: string | undefined;
+
   const terminal = detectTerminal();
   const encode = encoders[terminal] ?? encoders.default!;
 
@@ -93,8 +108,27 @@ export default function (pi: ExtensionAPI) {
     }
   }
 
+  function setTitleAttention(): void {
+    const parts = [`${TITLE} ${ATTENTION_SYMBOL}`];
+    if (currentSessionName) parts.push(currentSessionName);
+    parts.push(currentCWDBasename);
+    const title = parts.join(" - ");
+    process.stdout.write(tmuxPassthrough(`\x1b]0;${title}\x07`));
+  }
+
+  function setTitleNormal(): void {
+    const parts = [TITLE];
+    if (currentSessionName) parts.push(currentSessionName);
+    parts.push(currentCWDBasename);
+    const title = parts.join(" - ");
+    process.stdout.write(tmuxPassthrough(`\x1b]0;${title}\x07`));
+  }
+
   // Detect focus tracking support on session start
   pi.on("session_start", async (_event, ctx) => {
+    currentCWDBasename = basename(ctx.cwd);
+    currentSessionName = ctx.sessionManager.getSessionName();
+
     if (!ctx.hasUI) return;
 
     if (hasFocusTracking(ctx.ui)) {
@@ -108,15 +142,34 @@ export default function (pi: ExtensionAPI) {
     }
   });
 
+  // Clear title indicator when terminal regains focus
+  // Note: terminal_focus event requires pi fork with focus tracking
+  // Cast to bypass type check since this event isn't in published types yet
+  (pi.on as any)("terminal_focus", (event: { focused: boolean }, _ctx: unknown) => {
+    if (event.focused) {
+      setTitleNormal();
+    }
+  });
+
   // Notify when agent finishes a turn
   pi.on("agent_end", async (_event, ctx) => {
     if (!ctx.hasUI) return;
     nudge(TITLE, "Ready for input");
+
+    // Set title indicator if unfocused
+    if (isTerminalFocused && !isTerminalFocused()) {
+      setTitleAttention();
+    }
   });
 
   // Allow other extensions to trigger notifications via pi.events
   pi.events.on("nudge", (data: unknown) => {
     const event = (data ?? {}) as NudgeEvent;
     nudge(event.title ?? TITLE, event.body ?? "Needs attention");
+
+    // Set title indicator if unfocused
+    if (isTerminalFocused && !isTerminalFocused()) {
+      setTitleAttention();
+    }
   });
 }
